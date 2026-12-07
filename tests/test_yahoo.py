@@ -45,8 +45,10 @@ def test_group_picks_url():
 
 
 def test_get_page():
-    def fake_session(html):
-        response = SimpleNamespace(text=html, raise_for_status=lambda: None)
+    pickem_url = group_picks_url(39345)
+
+    def fake_session(html, final_url=pickem_url):
+        response = SimpleNamespace(text=html, url=final_url, raise_for_status=lambda: None)
         return SimpleNamespace(get=lambda url: response)
 
     page = "<html><head><title>Pro Football Pick'em</title></head></html>"
@@ -55,6 +57,12 @@ def test_get_page():
     logged_out = "<html><head><title>There was a Problem | Pick'em</title></head></html>"
     with pytest.raises(YahooLoginError, match="Re-run scripts/yahoo_login.py"):
         get_page(fake_session(logged_out), "url")
+
+    # Yahoo can instead redirect to its login pages, e.g. once the fantasy session expires
+    account_page = "<html><head><title>Yahoo account</title></head></html>"
+    login_url = "https://login.yahoo.com/manage_account?src=spt"
+    with pytest.raises(YahooLoginError, match="Re-run scripts/yahoo_login.py"):
+        get_page(fake_session(account_page, final_url=login_url), "url")
 
 
 def test_get_open_week(group_picks_week1_html, group_picks_week4_html, monkeypatch):
