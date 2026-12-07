@@ -119,7 +119,7 @@ def get_page(session: requests.Session, url: str) -> str:
         url (str): Page URL
 
     Raises:
-        YahooLoginError: If Yahoo serves its logged-out page
+        YahooLoginError: If Yahoo redirects to its login pages or serves its logged-out page
 
     Returns:
         str: Page HTML
@@ -127,7 +127,8 @@ def get_page(session: requests.Session, url: str) -> str:
     response = session.get(url)
     response.raise_for_status()
     title = re.search(r"<title>(.*?)</title>", response.text, re.S)
-    if title is not None and LOGGED_OUT_TITLE in title.group(1):
+    redirected = not response.url.startswith(PICKEM_BASE_URL)
+    if redirected or (title is not None and LOGGED_OUT_TITLE in title.group(1)):
         raise YahooLoginError(
             f"Not logged in to Yahoo when fetching {url}. Re-run scripts/yahoo_login.py"
         )
